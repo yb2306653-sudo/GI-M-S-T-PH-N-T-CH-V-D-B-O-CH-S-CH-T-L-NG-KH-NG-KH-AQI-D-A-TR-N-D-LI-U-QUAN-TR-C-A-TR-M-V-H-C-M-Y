@@ -1,0 +1,50 @@
+// TẠO CÁC MEASURE TRONG POWER BI DESKTOP (Modeling -> New measure)
+// Bảng: FactAQIHourly, FactForecastTest, DimStation, DimDate, DataQualityLong.
+// Lưu ý phải chọn một model và một horizon khi đọc các metrics dự báo.
+
+AQI Trung Binh = AVERAGE(FactAQIHourly[aqi_6])
+
+AQI Lon Nhat = MAX(FactAQIHourly[aqi_6])
+
+Gio Co AQI6 = COUNT(FactAQIHourly[aqi_6])
+
+Gio Ky Vong = COUNTROWS(FactAQIHourly)
+
+Ty Le AQI6 Hop Le = DIVIDE([Gio Co AQI6], [Gio Ky Vong], 0)
+
+Gio AQI Xau = CALCULATE(COUNTROWS(FactAQIHourly), FactAQIHourly[aqi_6] >= 151)
+
+Ty Le Gio AQI Xau = DIVIDE([Gio AQI Xau], [Gio Co AQI6], 0)
+
+MAE = AVERAGE(FactForecastTest[abs_error])
+
+RMSE = SQRT(AVERAGEX(FactForecastTest, POWER(FactForecastTest[actual]-FactForecastTest[predicted],2)))
+
+R2 =
+VAR MeanY = AVERAGE(FactForecastTest[actual])
+VAR SSRes = SUMX(FactForecastTest, POWER(FactForecastTest[actual]-FactForecastTest[predicted],2))
+VAR SSTot = SUMX(FactForecastTest, POWER(FactForecastTest[actual]-MeanY,2))
+RETURN IF(SSTot = 0, BLANK(), 1-DIVIDE(SSRes,SSTot))
+
+MAE Persistence =
+CALCULATE([MAE], REMOVEFILTERS(FactForecastTest[model]), FactForecastTest[model] = "Persistence")
+
+Cai Thien MAE % = DIVIDE([MAE Persistence]-[MAE],[MAE Persistence])
+
+TP = COUNTROWS(FILTER(FactForecastTest,
+  FactForecastTest[actual] >= 151 && ROUND(FactForecastTest[predicted],0) >= 151))
+
+FP = COUNTROWS(FILTER(FactForecastTest,
+  FactForecastTest[actual] < 151 && ROUND(FactForecastTest[predicted],0) >= 151))
+
+FN = COUNTROWS(FILTER(FactForecastTest,
+  FactForecastTest[actual] >= 151 && ROUND(FactForecastTest[predicted],0) < 151))
+
+TN = COUNTROWS(FILTER(FactForecastTest,
+  FactForecastTest[actual] < 151 && ROUND(FactForecastTest[predicted],0) < 151))
+
+Precision = DIVIDE([TP],[TP]+[FP],0)
+
+Recall = DIVIDE([TP],[TP]+[FN],0)
+
+F1 = DIVIDE(2*[Precision]*[Recall],[Precision]+[Recall],0)

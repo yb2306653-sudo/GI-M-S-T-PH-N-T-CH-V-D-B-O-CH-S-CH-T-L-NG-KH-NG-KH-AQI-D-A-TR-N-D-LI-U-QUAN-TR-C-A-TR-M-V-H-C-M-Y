@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+models/*.joblib
+results/*.csv
+results/*.json
+results/figures/*.png
+powerbi/data/*.csv
+demo_offline_AQI.html
